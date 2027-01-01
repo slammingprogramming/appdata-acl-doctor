@@ -201,7 +201,7 @@ function Get-DefaultAppRoot {
     }
 }
 
-function Grant-AllApplicationPackages {
+function Grant-AppPackageReadAccess {
     <# Adds ALL APPLICATION PACKAGES read+execute (inheritable) to a folder via icacls. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string] $LiteralPath)
@@ -285,7 +285,8 @@ function Invoke-AppDataAclDoctor {
     if ($Path -and $Path.Count -gt 0) {
         foreach ($p in $Path) {
             $full = $null
-            try { $full = (Resolve-Path -LiteralPath $p).ProviderPath } catch { }
+            $resolved = Resolve-Path -LiteralPath $p -ErrorAction SilentlyContinue
+            if ($resolved) { $full = $resolved.ProviderPath }
             if (-not $full -or -not (Test-Path -LiteralPath $full -PathType Container)) {
                 $missing = [pscustomobject]@{
                     Path = $p; AssetDir = $null; Status = 'Failed'; PackageSids = @(); Source = $null
@@ -360,7 +361,7 @@ function Invoke-AppDataAclDoctor {
 
         if ($Fix) {
             if ($PSCmdlet.ShouldProcess($root, 'Grant ALL APPLICATION PACKAGES read and execute')) {
-                $grant = Grant-AllApplicationPackages -LiteralPath $root
+                $grant = Grant-AppPackageReadAccess -LiteralPath $root
                 if ($grant.ExitCode -ne 0) {
                     $result.Status = 'Failed'
                     $result.Detail = ('icacls failed (exit {0}): {1}' -f $grant.ExitCode, $grant.Output)
@@ -368,7 +369,7 @@ function Invoke-AppDataAclDoctor {
                 }
                 else {
                     $after = $null
-                    try { $after = Get-AclReport -LiteralPath (Join-Path $assetDir 'icudtl.dat') } catch { }
+                    try { $after = Get-AclReport -LiteralPath (Join-Path $assetDir 'icudtl.dat') } catch { $after = $null }
                     if ($after -and -not $after.Affected) {
                         $result.Status = 'Fixed'
                         $logged = Write-ChangeLog -LogFile $LogPath -Target $root

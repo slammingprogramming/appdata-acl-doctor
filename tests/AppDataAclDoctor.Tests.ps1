@@ -23,7 +23,7 @@ Describe 'AppDataAclDoctor' {
             param($Actual, $Expected, [string] $Message)
             if ($Actual -ne $Expected) { throw ("Assertion failed: {0} (expected '{1}', got '{2}')" -f $Message, $Expected, $Actual) }
         }
-        function New-FakeApp {
+        function Build-FakeApp {
             # Creates <Root>\<Name>\app-1.0.0\icudtl.dat and returns the app root.
             param([string] $Name, [switch] $WithStrayEntry)
             $appRoot = Join-Path $script:Root $Name
@@ -70,19 +70,19 @@ Describe 'AppDataAclDoctor' {
 
     Context 'Get-AclReport' {
         It 'flags a folder with a package entry and no ALL APPLICATION PACKAGES' {
-            $app = New-FakeApp -Name 'report-affected' -WithStrayEntry
+            $app = Build-FakeApp -Name 'report-affected' -WithStrayEntry
             $r = Get-AclReport -LiteralPath (Join-Path $app 'app-1.0.0\icudtl.dat')
             Assert-True $r.Affected 'should be affected'
             Assert-True ($r.PackageSids -contains $script:FakePackageSid) 'should list the fake SID'
             Assert-True (-not $r.HasAllApplicationPackages) 'should not have ALL APPLICATION PACKAGES'
         }
         It 'does not flag a folder without package entries' {
-            $app = New-FakeApp -Name 'report-clean'
+            $app = Build-FakeApp -Name 'report-clean'
             $r = Get-AclReport -LiteralPath (Join-Path $app 'app-1.0.0\icudtl.dat')
             Assert-True (-not $r.Affected) 'clean folder should not be affected'
         }
         It 'does not flag a folder that already has ALL APPLICATION PACKAGES' {
-            $app = New-FakeApp -Name 'report-granted' -WithStrayEntry
+            $app = Build-FakeApp -Name 'report-granted' -WithStrayEntry
             & icacls.exe $app /grant '*S-1-15-2-1:(OI)(CI)(RX)' | Out-Null
             $r = Get-AclReport -LiteralPath (Join-Path $app 'app-1.0.0\icudtl.dat')
             Assert-True $r.HasAllApplicationPackages 'should see ALL APPLICATION PACKAGES'
@@ -117,7 +117,7 @@ Describe 'AppDataAclDoctor' {
 
     Context 'Get-StrayEntrySource' {
         It 'reports the folder where the package entry is set explicitly' {
-            $app = New-FakeApp -Name 'source-test' -WithStrayEntry
+            $app = Build-FakeApp -Name 'source-test' -WithStrayEntry
             $src = Get-StrayEntrySource -LiteralPath (Join-Path $app 'app-1.0.0')
             Assert-True ($null -ne $src) 'should find a source'
             Assert-Equal $src.Folder $app 'source folder'
@@ -126,7 +126,7 @@ Describe 'AppDataAclDoctor' {
 
     Context 'end to end (child process)' {
         It 'check mode reports the problem, exits 1 and changes nothing' {
-            $app = New-FakeApp -Name 'e2e-check' -WithStrayEntry
+            $app = Build-FakeApp -Name 'e2e-check' -WithStrayEntry
             $res = Invoke-Tool -ToolArgs @('-Path', $app)
             Assert-Equal $res.ExitCode 1 'exit code in check mode'
             Assert-True ($res.Output -match 'AFFECTED') 'output should say AFFECTED'
@@ -134,7 +134,7 @@ Describe 'AppDataAclDoctor' {
             Assert-True $r.Affected 'check mode must not change permissions'
         }
         It '-Fix -WhatIf exits 1 and changes nothing' {
-            $app = New-FakeApp -Name 'e2e-whatif' -WithStrayEntry
+            $app = Build-FakeApp -Name 'e2e-whatif' -WithStrayEntry
             $log = Join-Path $script:Root 'e2e-whatif.log'
             $res = Invoke-Tool -ToolArgs @('-Path', $app, '-Fix', '-WhatIf', '-LogPath', $log)
             Assert-Equal $res.ExitCode 1 'exit code for -WhatIf'
@@ -143,7 +143,7 @@ Describe 'AppDataAclDoctor' {
             Assert-True (-not (Test-Path -LiteralPath $log)) '-WhatIf must not write a change log'
         }
         It '-Fix repairs the folder, exits 0 and writes an undo record' {
-            $app = New-FakeApp -Name 'e2e-fix' -WithStrayEntry
+            $app = Build-FakeApp -Name 'e2e-fix' -WithStrayEntry
             $log = Join-Path $script:Root 'e2e-fix.log'
             $res = Invoke-Tool -ToolArgs @('-Path', $app, '-Fix', '-LogPath', $log)
             Assert-Equal $res.ExitCode 0 'exit code after fix'
@@ -154,7 +154,7 @@ Describe 'AppDataAclDoctor' {
             Assert-True ($logText -match '/remove:g \*S-1-15-2-1') 'log should contain the undo command'
         }
         It 'a second run after the fix is clean and exits 0' {
-            $app = New-FakeApp -Name 'e2e-twice' -WithStrayEntry
+            $app = Build-FakeApp -Name 'e2e-twice' -WithStrayEntry
             $log = Join-Path $script:Root 'e2e-twice.log'
             Invoke-Tool -ToolArgs @('-Path', $app, '-Fix', '-LogPath', $log) | Out-Null
             $res = Invoke-Tool -ToolArgs @('-Path', $app)
@@ -165,7 +165,7 @@ Describe 'AppDataAclDoctor' {
             Assert-Equal $res.ExitCode 2 'exit code for missing folder'
         }
         It 'a healthy app exits 0' {
-            $app = New-FakeApp -Name 'e2e-clean'
+            $app = Build-FakeApp -Name 'e2e-clean'
             $res = Invoke-Tool -ToolArgs @('-Path', $app)
             Assert-Equal $res.ExitCode 0 'exit code for healthy app'
         }
