@@ -1,0 +1,10 @@
+# Local test output and editor files
+TestResults/
+testResults.xml
+coverage.xml
+*.log
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini

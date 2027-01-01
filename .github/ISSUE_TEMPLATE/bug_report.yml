@@ -1,0 +1,50 @@
+name: Bug report
+description: The tool misreports, fails, or does something unexpected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please search existing issues first.
+        **Remove personal details** (user name, machine name, full SIDs) before pasting output.
+        Security-sensitive problems (e.g. it grants more access than documented) go through the [private reporting form](https://github.com/slammingprogramming/appdata-acl-doctor/security/advisories/new), not here.
+  - type: input
+    id: version
+    attributes:
+      label: Tool version
+      description: The version in the script's first output line, e.g. "AppData ACL Doctor 0.1.0".
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: "Output of `[Environment]::OSVersion.VersionString`, plus the edition (Home/Pro) and whether it is 10 or 11."
+    validations:
+      required: true
+  - type: input
+    id: powershell
+    attributes:
+      label: PowerShell version
+      description: "Output of `$PSVersionTable.PSVersion` in the shell you used."
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of the read-only check
+      description: Run `.\AppDataAclDoctor.ps1` (no -Fix) and paste the output, with personal details removed.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: "Other software that manages permissions or sandboxes on this PC, whether the app shows a crash dump message, links to related issues."
