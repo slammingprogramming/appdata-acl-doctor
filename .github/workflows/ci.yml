@@ -12,30 +12,44 @@ jobs:
   lint:
     name: PSScriptAnalyzer
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@v4
       - name: Run PSScriptAnalyzer
-        shell: pwsh
         run: |
           Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
           $results = Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
           $results | Format-Table -AutoSize
           if ($results | Where-Object { $_.Severity -in 'Error', 'Warning' }) { exit 1 }
 
-  test:
-    name: Pester (${{ matrix.shell }})
+  test-windows-powershell:
+    name: Pester (Windows PowerShell 5.1)
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: powershell
     steps:
       - uses: actions/checkout@v4
       - name: Install Pester 5
-        shell: ${{ matrix.shell }}
         run: Install-Module Pester -MinimumVersion 5.5.0 -Force -SkipPublisherCheck -Scope CurrentUser
       - name: Run tests
-        shell: ${{ matrix.shell }}
+        run: |
+          Import-Module Pester -MinimumVersion 5.5.0
+          Invoke-Pester -Path ./tests -CI
+
+  test-pwsh:
+    name: Pester (PowerShell 7)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pester 5
+        run: Install-Module Pester -MinimumVersion 5.5.0 -Force -SkipPublisherCheck -Scope CurrentUser
+      - name: Run tests
         run: |
           Import-Module Pester -MinimumVersion 5.5.0
           Invoke-Pester -Path ./tests -CI
